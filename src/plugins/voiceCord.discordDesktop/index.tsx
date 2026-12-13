@@ -47,7 +47,8 @@ export default definePlugin({
             // 音声パネルのサウンドボードのポップアウト。純正の中身を包み、「サウンドボード / VoiceCord」のタブを付ける
             find: "CUSTOM_CALL_SOUNDS_PICKER_UPSELL&&",
             replacement: {
-                match: /\(0,\i\.jsx\)\(\i\.\i,\{guildId:\i,channel:\i,onClose:\i,gridNotice:.{0,150}?analyticsSource:"rtc panel"\}\)/,
+                // ホバーの簡易表示にも analyticsSource がある。通常表示だけが持つ location と gridNotice で絞り、通知の JSX は 1 段まで許す
+                match: /\(0,\i\.jsx\)\(\i(?:\.\i)?,\{(?=[^{}]*\blocation:"rtc_panel")(?=[^{}]*\bgridNotice:)(?:[^{}]|\{[^{}]*\})*\}\)/,
                 // 当たったことを記録する（外れていたら予備のボタンを出す）。パッチ済みのソースは開発ビルドでしか残らないので、ここで印を付ける
                 replace: m => {
                     markTabsPatched();

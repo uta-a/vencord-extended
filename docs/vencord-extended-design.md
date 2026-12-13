@@ -225,15 +225,22 @@ UI は Vencord プラグインとしてメインワールドで動かし、Disco
 
 音声パネルにボタンは足さず、純正サウンドボードのポップアウトに「サウンドボード / VoiceCord」のタブを付ける（2026/11/5 に方式を変更。M2〜M3 では純正サウンドボードボタンの隣にボタンを差し込んでいた）。
 
-- 音声パネルのサウンドボードボタンが開くポップアウトの中身（純正のサウンド一覧）を、Vencord の `patches` で `$self.renderSoundboardTabs(中身)` に包む。Canary 1.0.1304 で調べて決めた
-  - find: `"CUSTOM_CALL_SOUNDS_PICKER_UPSELL&&"`（ポップアウトの gridNotice の条件。全モジュールで一意）
-  - match: `/\(0,\i\.jsx\)\(\i\.\i,\{guildId:\i,channel:\i,onClose:\i,gridNotice:.{0,150}?analyticsSource:"rtc panel"\}\)/`（中身の要素全体）
+- 音声パネルから開く通常表示のサウンド一覧だけを `$self.renderSoundboardTabs(中身)` で包む。ホバー時の簡易表示にはタブを付けず、通常表示に切り替えた時点で付ける。
 - タブは絵文字ピッカー（GIF・スタンプ・絵文字・サウンドボード）のタブと同じクラス（`nav` / `navList` / `navItem` / `navButton` / `navButtonActive`）で描く。枠は純正と同じ `picker` クラスで、中身の高さも純正と同じ 420px にそろえ、タブを切り替えても大きさを変えない
 - 最後に開いていたタブを覚え、次に開いたときもそのタブから始める（Discord を再起動すると「サウンドボード」に戻る）
 - Discord のキーバインド（サウンドボードを開く）でも同じポップアウトが開くので、タブもそのまま付く
 - タブの描画に失敗したら、ErrorBoundary で純正の中身だけを返し、サウンドボード自体は使えるままにする
 - Discord の CSS モジュールは書き出しのキーも短縮されている（`uu:"actionButtons_e131a9"`）ため、`findByProps("actionButtons")` は使えない。代わりに `findCssClassesLazy` でクラス名の接頭辞から引く
 - パッチが当たらなかった場合は予備の FAB を出す。パッチ済みのソースは開発ビルドでしか残らないため、置き換えを関数で書き、当たった時点で印を付ける。VC に入って 5 秒たっても印が無ければ故障と判定し、画面右下に FAB を出して理由をツールチップで示す
+
+#### Windows Stable での挿入条件
+
+`src/plugins/voiceCord.discordDesktop/index.tsx` の最初のパッチは `find: "CUSTOM_CALL_SOUNDS_PICKER_UPSELL&&"` で対象モジュールを探す。Vencord は置換が失敗しても最初に `find` が一致したモジュールでパッチを使い切るため、より汎用的な `location` だけでは探さない。
+
+`match` は同じ props の最初の入れ子より前に `location:"rtc_panel"` と `gridNotice` がある JSX 呼び出しを選ぶ。コンポーネント参照は単独の識別子と `a.b` の両方を許す。`gridNotice` 内の JSX に必要な 1 段の波括弧までを含め、呼び出し全体をそのまま渡す。簡易表示にもある `analyticsSource` や、その後に続く props の有無には依存しない。
+
+- 静的検証：Stable 692354 のモジュール 710612 と 693686 のモジュール 747310 で、通常表示だけに 1 件ずつ一致し、置換後の構文検査を通過した。番号は検証用で、パッチには使わない。
+- 実機確認：クリック、キーバインド、簡易表示からの切り替えでタブが 1 組だけ出ること、再度開いたときに選択が維持されること、VC 再入場から 5 秒後にも予備の FAB が出ないことを確認する。`debug.tabsPatched()` は置換の印であり、描画の成功までは保証しない。
 
 ### サウンドフォルダ（複数）
 
